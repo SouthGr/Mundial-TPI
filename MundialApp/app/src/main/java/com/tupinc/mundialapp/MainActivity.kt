@@ -16,12 +16,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tupinc.mundialapp.data.ApiClient
 import com.tupinc.mundialapp.data.Partido
+import com.tupinc.mundialapp.data.SesionManager
+import com.tupinc.mundialapp.ui.LoginScreen
+import com.tupinc.mundialapp.ui.RegisterScreen
 import java.text.SimpleDateFormat
 import java.util.Locale
+
+// Pantallas de la app (navegación simple por estado)
+enum class Pantalla { Partidos, Login, Registro }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val sesion = SesionManager(this)
+
         setContent {
             MaterialTheme(
                 colorScheme = lightColorScheme(
@@ -30,7 +38,28 @@ class MainActivity : ComponentActivity() {
                     background = Color(0xFFF1F5F9)
                 )
             ) {
-                PantallaPartidos()
+                var pantalla by remember { mutableStateOf(Pantalla.Partidos) }
+
+                when (pantalla) {
+                    Pantalla.Partidos -> PantallaPartidos(
+                        sesion = sesion,
+                        onIrALogin = { pantalla = Pantalla.Login }
+                    )
+
+                    Pantalla.Login -> LoginScreen(
+                        sesion = sesion,
+                        onLoginExitoso = { pantalla = Pantalla.Partidos },
+                        onIrARegistro = { pantalla = Pantalla.Registro },
+                        onVolver = { pantalla = Pantalla.Partidos }
+                    )
+
+                    Pantalla.Registro -> RegisterScreen(
+                        sesion = sesion,
+                        onRegistroExitoso = { pantalla = Pantalla.Partidos },
+                        onIrALogin = { pantalla = Pantalla.Login },
+                        onVolver = { pantalla = Pantalla.Partidos }
+                    )
+                }
             }
         }
     }
@@ -45,9 +74,11 @@ sealed interface EstadoPartidos {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PantallaPartidos() {
+fun PantallaPartidos(sesion: SesionManager, onIrALogin: () -> Unit) {
     var estado by remember { mutableStateOf<EstadoPartidos>(EstadoPartidos.Cargando) }
     var recargar by remember { mutableStateOf(0) }
+    // Estado de sesión reactivo, para que la barra se actualice al cerrar sesión
+    var logueado by remember { mutableStateOf(sesion.estaLogueado()) }
 
     // Carga los partidos al abrir la pantalla (y al reintentar)
     LaunchedEffect(recargar) {
@@ -70,6 +101,25 @@ fun PantallaPartidos() {
                             fontSize = 13.sp,
                             color = Color.White.copy(alpha = 0.8f)
                         )
+                    }
+                },
+                actions = {
+                    if (logueado) {
+                        Text(
+                            "👤 ${sesion.usuarioNombre ?: ""}",
+                            color = Color.White,
+                            fontSize = 13.sp
+                        )
+                        TextButton(onClick = {
+                            sesion.cerrarSesion()
+                            logueado = false
+                        }) {
+                            Text("Salir", color = Color.White)
+                        }
+                    } else {
+                        TextButton(onClick = onIrALogin) {
+                            Text("Ingresar", color = Color.White)
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

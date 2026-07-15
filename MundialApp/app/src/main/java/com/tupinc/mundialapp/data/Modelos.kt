@@ -17,3 +17,33 @@ data class Partido(
     val estadio: Estadio,
     val entradasVendidas: Int
 )
+
+// ---- Autenticación ----
+
+data class LoginRequest(
+    val email: String,
+    val password: String
+)
+
+data class RegistroRequest(
+    val nombre: String,
+    val email: String,
+    val password: String
+)
+
+data class UsuarioDto(
+    val id: Int,
+    val nombre: String,
+    val email: String,
+    val rol: String
+)
+
+data class AuthResponse(
+    val token: String,
+    val usuario: UsuarioDto
+)
+
+// Cuerpo de los errores que devuelve la API: { "mensaje": "..." }
+data class ErrorResponse(
+    val mensaje: String?
+)
