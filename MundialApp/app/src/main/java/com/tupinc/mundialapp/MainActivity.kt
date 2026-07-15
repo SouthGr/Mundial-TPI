@@ -14,21 +14,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.clickable
 import com.tupinc.mundialapp.data.ApiClient
 import com.tupinc.mundialapp.data.Partido
 import com.tupinc.mundialapp.data.SesionManager
 import com.tupinc.mundialapp.ui.LoginScreen
+import com.tupinc.mundialapp.ui.PantallaDetalle
+import com.tupinc.mundialapp.ui.PantallaMisTickets
 import com.tupinc.mundialapp.ui.RegisterScreen
 import java.text.SimpleDateFormat
 import java.util.Locale
 
 // Pantallas de la app (navegación simple por estado)
-enum class Pantalla { Partidos, Login, Registro }
+enum class Pantalla { Partidos, Login, Registro, Detalle, MisTickets }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val sesion = SesionManager(this)
+        ApiClient.inicializar(sesion)
 
         setContent {
             MaterialTheme(
@@ -39,25 +43,55 @@ class MainActivity : ComponentActivity() {
                 )
             ) {
                 var pantalla by remember { mutableStateOf(Pantalla.Partidos) }
+                var partidoSeleccionado by remember { mutableStateOf<Partido?>(null) }
 
                 when (pantalla) {
                     Pantalla.Partidos -> PantallaPartidos(
                         sesion = sesion,
-                        onIrALogin = { pantalla = Pantalla.Login }
+                        onIrALogin = { pantalla = Pantalla.Login },
+                        onIrAMisTickets = { pantalla = Pantalla.MisTickets },
+                        onVerPartido = { partido ->
+                            partidoSeleccionado = partido
+                            pantalla = Pantalla.Detalle
+                        }
                     )
 
                     Pantalla.Login -> LoginScreen(
                         sesion = sesion,
-                        onLoginExitoso = { pantalla = Pantalla.Partidos },
+                        onLoginExitoso = {
+                            // Si venía de un partido, vuelve al detalle para terminar la compra
+                            pantalla = if (partidoSeleccionado != null) Pantalla.Detalle else Pantalla.Partidos
+                        },
                         onIrARegistro = { pantalla = Pantalla.Registro },
                         onVolver = { pantalla = Pantalla.Partidos }
                     )
 
                     Pantalla.Registro -> RegisterScreen(
                         sesion = sesion,
-                        onRegistroExitoso = { pantalla = Pantalla.Partidos },
+                        onRegistroExitoso = {
+                            pantalla = if (partidoSeleccionado != null) Pantalla.Detalle else Pantalla.Partidos
+                        },
                         onIrALogin = { pantalla = Pantalla.Login },
                         onVolver = { pantalla = Pantalla.Partidos }
+                    )
+
+                    Pantalla.Detalle -> PantallaDetalle(
+                        partido = partidoSeleccionado!!,
+                        sesion = sesion,
+                        onIrALogin = { pantalla = Pantalla.Login },
+                        onVerMisTickets = { pantalla = Pantalla.MisTickets },
+                        onVolver = {
+                            partidoSeleccionado = null
+                            pantalla = Pantalla.Partidos
+                        }
+                    )
+
+                    Pantalla.MisTickets -> PantallaMisTickets(
+                        sesion = sesion,
+                        onVolver = {
+                            partidoSeleccionado = null
+                            pantalla = Pantalla.Partidos
+                        }
                     )
                 }
             }
@@ -74,7 +108,12 @@ sealed interface EstadoPartidos {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PantallaPartidos(sesion: SesionManager, onIrALogin: () -> Unit) {
+fun PantallaPartidos(
+    sesion: SesionManager,
+    onIrALogin: () -> Unit,
+    onIrAMisTickets: () -> Unit,
+    onVerPartido: (Partido) -> Unit
+) {
     var estado by remember { mutableStateOf<EstadoPartidos>(EstadoPartidos.Cargando) }
     var recargar by remember { mutableStateOf(0) }
     // Estado de sesión reactivo, para que la barra se actualice al cerrar sesión
@@ -105,6 +144,9 @@ fun PantallaPartidos(sesion: SesionManager, onIrALogin: () -> Unit) {
                 },
                 actions = {
                     if (logueado) {
+                        TextButton(onClick = onIrAMisTickets) {
+                            Text("Mis tickets", color = Color.White)
+                        }
                         Text(
                             "👤 ${sesion.usuarioNombre ?: ""}",
                             color = Color.White,
@@ -159,7 +201,7 @@ fun PantallaPartidos(sesion: SesionManager, onIrALogin: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(e.partidos) { partido ->
-                            TarjetaPartido(partido)
+                            TarjetaPartido(partido, onClick = { onVerPartido(partido) })
                         }
                     }
                 }
@@ -169,9 +211,11 @@ fun PantallaPartidos(sesion: SesionManager, onIrALogin: () -> Unit) {
 }
 
 @Composable
-fun TarjetaPartido(partido: Partido) {
+fun TarjetaPartido(partido: Partido, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -193,6 +237,13 @@ fun TarjetaPartido(partido: Partido) {
                 "🎟️ Capacidad: ${"%,d".format(partido.estadio.capacidad)} · Vendidas: ${partido.entradasVendidas}",
                 fontSize = 14.sp,
                 color = Color(0xFF64748B)
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Tocá para ver detalle y comprar →",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }

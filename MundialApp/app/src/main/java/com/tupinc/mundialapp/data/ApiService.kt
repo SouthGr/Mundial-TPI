@@ -1,6 +1,7 @@
 package com.tupinc.mundialapp.data
 
 import com.google.gson.Gson
+import okhttp3.OkHttpClient
 import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -24,6 +25,14 @@ interface ApiService {
 
     @POST("api/auth/register")
     suspend fun registrar(@Body request: RegistroRequest): AuthResponse
+
+    // ---- Tickets (requieren token JWT, lo agrega el interceptor) ----
+
+    @POST("api/tickets")
+    suspend fun comprarTicket(@Body request: CompraTicketRequest): TicketDto
+
+    @GET("api/tickets/user/{usuarioId}")
+    suspend fun getTicketsDeUsuario(@Path("usuarioId") usuarioId: Int): List<TicketDto>
 }
 
 // Extrae el "mensaje" del JSON de error de la API (ej: credenciales inválidas)
@@ -47,9 +56,33 @@ object ApiClient {
     // esta URL por la HTTPS que genera ngrok (ej: "https://xxxx.ngrok-free.app/").
     private const val BASE_URL = "http://10.0.2.2:5046/"
 
+    private var sesion: SesionManager? = null
+
+    // Debe llamarse una vez al iniciar la app (MainActivity.onCreate)
+    fun inicializar(sesionManager: SesionManager) {
+        sesion = sesionManager
+    }
+
     val api: ApiService by lazy {
+        // Interceptor: si hay sesión iniciada, adjunta el token JWT
+        // en la cabecera Authorization de todas las peticiones.
+        val cliente = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val token = sesion?.token
+                val request = if (token != null) {
+                    chain.request().newBuilder()
+                        .addHeader("Authorization", "Bearer $token")
+                        .build()
+                } else {
+                    chain.request()
+                }
+                chain.proceed(request)
+            }
+            .build()
+
         Retrofit.Builder()
             .baseUrl(BASE_URL)
+            .client(cliente)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ApiService::class.java)

@@ -47,3 +47,23 @@ data class AuthResponse(
 data class ErrorResponse(
     val mensaje: String?
 )
+
+// ---- Tickets ----
+
+data class CompraTicketRequest(
+    val partidoId: Int,
+    val ubicacion: String
+)
+
+// Sirve tanto para la respuesta de la compra como para el listado
+// "mis tickets" (algunos campos solo vienen en el listado).
+data class TicketDto(
+    val id: Int,
+    val partidoId: Int,
+    val partido: String,
+    val fechaPartido: String?,
+    val estadio: String,
+    val ciudad: String?,
+    val ubicacion: String,
+    val fechaCompra: String
+)
