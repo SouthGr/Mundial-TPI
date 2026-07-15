@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de administración - Mundial FIFA 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+  <header class="bg-slate-800 text-white shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 py-6 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">🛠️ Panel de administración</h1>
+        <p class="text-slate-300 text-sm mt-1">Gestión de partidos — Mundial FIFA 2026</p>
+      </div>
+      <nav class="flex items-center gap-3">
+        <a href="index.html" class="text-sm bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg">← Volver al sitio</a>
+        <button onclick="cerrarSesion()" class="text-sm bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg">Cerrar sesión</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8 grid gap-8 md:grid-cols-[1fr_320px]">
+
+    <!-- Tabla de partidos -->
+    <section>
+      <h2 class="text-xl font-semibold text-slate-800 mb-4">Partidos</h2>
+      <div class="bg-white rounded-xl shadow overflow-hidden">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-50 text-slate-500 text-left">
+            <tr>
+              <th class="px-4 py-3">Partido</th>
+              <th class="px-4 py-3">Fecha</th>
+              <th class="px-4 py-3">Estadio</th>
+              <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-partidos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Formulario de alta / edición -->
+    <section>
+      <h2 id="titulo-form" class="text-xl font-semibold text-slate-800 mb-4">Nuevo partido</h2>
+      <form id="form-partido" class="bg-white rounded-xl shadow p-5 space-y-4">
+        <input type="hidden" id="partido-id">
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1" for="rival1">Rival 1</label>
+          <input type="text" id="rival1" required class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1" for="rival2">Rival 2</label>
+          <input type="text" id="rival2" required class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1" for="fecha">Fecha y hora</label>
+          <input type="datetime-local" id="fecha" required class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1" for="estadio">Estadio</label>
+          <select id="estadio" required class="w-full border border-slate-300 rounded-lg px-3 py-2"></select>
+        </div>
+
+        <p id="form-error" class="hidden text-sm text-red-600"></p>
+
+        <div class="flex gap-3">
+          <button type="submit"
+                  class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 rounded-lg transition">
+            Guardar
+          </button>
+          <button type="button" id="btn-limpiar"
+                  class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50">
+            Limpiar
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div id="toast" class="hidden fixed bottom-6 right-6 bg-slate-800 text-white px-5 py-3 rounded-lg shadow-lg z-50"></div>
+
+  <script src="auth.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

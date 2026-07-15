@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MundialApi.Data;
@@ -5,7 +7,7 @@ using MundialApi.Models;
 
 namespace MundialApi.Controllers;
 
-public record CompraTicketRequest(int PartidoId, int UsuarioId, string Ubicacion);
+public record CompraTicketRequest(int PartidoId, string Ubicacion);
 
 [ApiController]
 [Route("api/tickets")]
@@ -18,7 +20,12 @@ public class TicketsController : ControllerBase
         _context = context;
     }
 
-    // POST /api/tickets
+    // Id del usuario autenticado, leído del token JWT
+    private int UsuarioIdActual =>
+        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    // POST /api/tickets (requiere estar autenticado)
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> ComprarTicket(CompraTicketRequest request)
     {
@@ -32,10 +39,6 @@ public class TicketsController : ControllerBase
         if (partido is null)
             return BadRequest(new { mensaje = $"No existe el partido con id {request.PartidoId}." });
 
-        var usuario = await _context.Usuarios.FindAsync(request.UsuarioId);
-        if (usuario is null)
-            return BadRequest(new { mensaje = $"No existe el usuario con id {request.UsuarioId}." });
-
         // Control de capacidad: no vender más entradas que la capacidad del estadio
         var vendidas = await _context.Tickets.CountAsync(t => t.PartidoId == partido.Id);
         if (vendidas >= partido.Estadio!.Capacidad)
@@ -44,7 +47,7 @@ public class TicketsController : ControllerBase
         var ticket = new Ticket
         {
             PartidoId = partido.Id,
-            UsuarioId = usuario.Id,
+            UsuarioId = UsuarioIdActual,
             Ubicacion = request.Ubicacion,
             FechaCompra = DateTime.UtcNow
         };
@@ -52,7 +55,7 @@ public class TicketsController : ControllerBase
         _context.Tickets.Add(ticket);
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetTicketsDeUsuario), new { usuarioId = usuario.Id }, new
+        return CreatedAtAction(nameof(GetTicketsDeUsuario), new { usuarioId = ticket.UsuarioId }, new
         {
             ticket.Id,
             ticket.PartidoId,
@@ -64,10 +67,15 @@ public class TicketsController : ControllerBase
         });
     }
 
-    // GET /api/tickets/user/{usuarioId}
+    // GET /api/tickets/user/{usuarioId} (requiere estar autenticado)
+    [Authorize]
     [HttpGet("user/{usuarioId}")]
     public async Task<IActionResult> GetTicketsDeUsuario(int usuarioId)
     {
+        // Un usuario solo puede ver sus propios tickets (el admin puede ver todos)
+        if (usuarioId != UsuarioIdActual && !User.IsInRole("Admin"))
+            return Forbid();
+
         var tickets = await _context.Tickets
             .Where(t => t.UsuarioId == usuarioId)
             .Include(t => t.Partido)!.ThenInclude(p => p!.Estadio)

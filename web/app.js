@@ -1,8 +1,4 @@
-// Configuración de la API
-const API_URL = "http://localhost:5046/api";
-
-// Hasta implementar el login (Día 4), las compras se hacen con el usuario demo
-const USUARIO_ID_TEMPORAL = 1;
+// La constante API_URL y el manejo de sesión vienen de auth.js
 
 // Referencias al DOM
 const listaPartidos = document.getElementById("lista-partidos");
@@ -88,6 +84,12 @@ function renderizarPartidos(partidos) {
 // ------------------------------------------------------------------
 
 function abrirModal(partido) {
+  // La compra requiere estar autenticado
+  if (!estaLogueado()) {
+    window.location.href = "login.html";
+    return;
+  }
+
   partidoSeleccionado = partido;
   modalPartido.textContent = `${partido.rival1} vs ${partido.rival2} — ${partido.estadio.nombre}`;
   modalError.classList.add("hidden");
@@ -115,16 +117,21 @@ formCompra.addEventListener("submit", async (e) => {
 
   const compra = {
     partidoId: partidoSeleccionado.id,
-    usuarioId: USUARIO_ID_TEMPORAL,
     ubicacion: selectUbicacion.value,
   };
 
   try {
     const respuesta = await fetch(`${API_URL}/tickets`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: headersConToken(),
       body: JSON.stringify(compra),
     });
+
+    // Token vencido o inválido: pedir login de nuevo
+    if (respuesta.status === 401) {
+      cerrarSesion();
+      return;
+    }
 
     const datos = await respuesta.json();
 

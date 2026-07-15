@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro - Mundial FIFA 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <div class="bg-white rounded-xl shadow-lg w-full max-w-sm p-8">
+    <a href="index.html" class="text-sm text-emerald-600 hover:underline">← Volver a partidos</a>
+    <h1 class="text-2xl font-bold text-slate-800 mt-3 mb-1">Crear cuenta</h1>
+    <p class="text-sm text-slate-500 mb-6">Registrate para comprar entradas del Mundial.</p>
+
+    <form id="form-registro">
+      <label class="block text-sm font-medium text-slate-700 mb-1" for="nombre">Nombre</label>
+      <input type="text" id="nombre" required
+             class="w-full border border-slate-300 rounded-lg px-3 py-2 mb-4"
+             placeholder="Tu nombre completo">
+
+      <label class="block text-sm font-medium text-slate-700 mb-1" for="email">Email</label>
+      <input type="email" id="email" required
+             class="w-full border border-slate-300 rounded-lg px-3 py-2 mb-4"
+             placeholder="tu@email.com">
+
+      <label class="block text-sm font-medium text-slate-700 mb-1" for="password">Contraseña</label>
+      <input type="password" id="password" required minlength="6"
+             class="w-full border border-slate-300 rounded-lg px-3 py-2 mb-4"
+             placeholder="Mínimo 6 caracteres">
+
+      <p id="error" class="hidden text-sm text-red-600 mb-3"></p>
+
+      <button type="submit"
+              class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg transition">
+        Registrarme
+      </button>
+    </form>
+
+    <p class="text-sm text-slate-500 mt-5 text-center">
+      ¿Ya tenés cuenta?
+      <a href="login.html" class="text-emerald-600 font-semibold hover:underline">Iniciá sesión</a>
+    </p>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    document.getElementById("form-registro").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const error = document.getElementById("error");
+      error.classList.add("hidden");
+
+      try {
+        const respuesta = await fetch(`${API_URL}/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            nombre: document.getElementById("nombre").value,
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value,
+          }),
+        });
+
+        const datos = await respuesta.json();
+
+        if (!respuesta.ok) {
+          error.textContent = datos.mensaje || "No se pudo completar el registro.";
+          error.classList.remove("hidden");
+          return;
+        }
+
+        guardarSesion(datos.token, datos.usuario);
+        window.location.href = "index.html";
+      } catch {
+        error.textContent = "Error de conexión con el servidor.";
+        error.classList.remove("hidden");
+      }
+    });
+  </script>
+</body>
+</html>
