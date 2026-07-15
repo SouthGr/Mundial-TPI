@@ -187,6 +187,16 @@ namespace MundialApi.Migrations
                         .IsUnique();
 
                     b.ToTable("Usuarios");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Email = "demo@mundial.com",
+                            Nombre = "Usuario Demo",
+                            PasswordHash = "sin-hash-temporal",
+                            Rol = "Cliente"
+                        });
                 });
 
             modelBuilder.Entity("MundialApi.Models.Partido", b =>

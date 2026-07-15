@@ -23,6 +23,11 @@ public class ApplicationDbContext : DbContext
             .HasIndex(u => u.Email)
             .IsUnique();
 
+        // Usuario de prueba para testear compras antes de implementar el registro (Día 4)
+        modelBuilder.Entity<Usuario>().HasData(
+            new Usuario { Id = 1, Nombre = "Usuario Demo", Email = "demo@mundial.com", PasswordHash = "sin-hash-temporal", Rol = "Cliente" }
+        );
+
         // Seed data: 3 estadios y 5 partidos de ejemplo
         modelBuilder.Entity<Estadio>().HasData(
             new Estadio { Id = 1, Nombre = "Estadio Azteca", Ciudad = "Ciudad de México", Capacidad = 87000 },
